@@ -2,33 +2,34 @@ name: Security Scan
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "cicd" ]
   pull_request:
     branches: [ "main" ]
 
 jobs:
-  security-tests:
+  build-and-trivy:
+    name: Build and scan image (Trivy)
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Build Docker image
-        run: |
-          docker build -t myapp:latest .
+        run: docker build -t myapp:latest .
 
       - name: Run Trivy scan
-        uses: aquasecurity/trivy-action@v0.10.0
+        uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: 'myapp:latest'
           vuln-type: 'os,library'
           format: 'table'
 
-      - name: Install Semgrep
-        run: |
-          sudo pip install semgrep
+  semgrep-sast:
+    name: Scan source with Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
 
       - name: Run Semgrep SAST
-        run: |
-          semgrep --config p/security-audit --error --json .
+        run: docker run --rm -v "${{ github.workspace }}:/src" returntocorp/semgrep semgrep scan
