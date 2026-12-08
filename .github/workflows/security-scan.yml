@@ -18,11 +18,10 @@ jobs:
         run: docker build -t myapp:latest .
 
       - name: Run Trivy scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: 'myapp:latest'
-          vuln-type: 'os,library'
-          format: 'table'
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy image myapp:latest
 
   semgrep-sast:
     name: Scan source with Semgrep
