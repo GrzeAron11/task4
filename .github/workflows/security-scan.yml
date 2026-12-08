@@ -1,0 +1,34 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [ "main", "cicd" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-trivy:
+    name: Build and scan image (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t myapp:latest .
+
+      - name: Run Trivy scan
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy image myapp:latest
+
+  semgrep-sast:
+    name: Scan source with Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep SAST
+        run: docker run --rm -v "${{ github.workspace }}:/src" returntocorp/semgrep semgrep scan
